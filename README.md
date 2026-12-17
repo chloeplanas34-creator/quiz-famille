@@ -4,6 +4,8 @@ Une plateforme de quiz quotidien pour la maison, pensée pour un **écran tactil
 Chaque jour, **3 questions** de culture générale ; chacun·e joue, marque des points,
 et le·la champion·ne du mois gagne un **cadeau** 🎁.
 
+**🌐 Le site : https://chloeplanas34-creator.github.io/quiz-famille/**
+
 ## Comment ça marche
 
 - **🎮 Jouer** — chaque membre choisit son profil et répond aux 3 questions du jour.
