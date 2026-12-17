@@ -6,6 +6,9 @@
 
   var EMOJIS = ["👩", "👨", "👧", "👦", "🧒", "👵", "👴", "🧑", "👱‍♀️", "👱", "🦊", "🐱", "🐶", "🐼", "🦁", "🐸", "🦄", "⭐", "🌈", "🚀"];
 
+  var curType = "qcm";   // type de question sélectionné dans le formulaire
+  var curTf = "Vrai";    // bonne réponse choisie pour une question Vrai/Faux
+
   function $(id) { return document.getElementById(id); }
 
   function render() {
@@ -73,9 +76,12 @@
       item.className = "q-item";
       item.innerHTML =
         '<div class="q-item-main">' +
-          '<span class="q-cat">' + escapeHtml(q.category || "—") + "</span>" +
+          '<span class="q-cat"><span class="q-type q-type-' + q.type + '">' + Store.typeLabel(q.type) + "</span>" +
+            escapeHtml(q.category || "—") + "</span>" +
           '<span class="q-txt">' + escapeHtml(q.question) + "</span>" +
-          '<span class="q-ans">✅ ' + escapeHtml(q.correct) + "</span>" +
+          '<span class="q-ans">✅ ' + escapeHtml(q.correct) +
+            (q.type === "text" && q.accept && q.accept.length ? ' <span class="dim">(ou ' + escapeHtml(q.accept.join(", ")) + ")</span>" : "") +
+          "</span>" +
         "</div>" +
         '<button class="chip-x" title="Supprimer">🗑️</button>';
       item.querySelector(".chip-x").addEventListener("click", function () {
@@ -86,21 +92,49 @@
     });
   }
 
+  function setType(type) {
+    curType = type;
+    $("qfType").querySelectorAll(".seg-btn").forEach(function (b) {
+      b.classList.toggle("is-active", b.dataset.type === type);
+    });
+    $("qfSecQcm").hidden = type !== "qcm";
+    $("qfSecTf").hidden = type !== "truefalse";
+    $("qfSecText").hidden = type !== "text";
+  }
+
+  function setTf(val) {
+    curTf = val;
+    $("qfTfValue").querySelectorAll(".seg-btn").forEach(function (b) {
+      b.classList.toggle("is-active", b.dataset.val === val);
+    });
+  }
+
   function addQuestion() {
     var cat = $("qfCategory").value.trim() || "Culture générale";
     var question = $("qfQuestion").value.trim();
-    var a = $("qfA").value.trim();
-    var b = $("qfB").value.trim();
-    var c = $("qfC").value.trim();
-    var d = $("qfD").value.trim();
     if (!question) { App.toast("Écrivez l'intitulé de la question."); return; }
-    if (!a) { App.toast("La bonne réponse (A) est obligatoire."); return; }
-    var wrong = [b, c, d].filter(function (x) { return x; });
-    if (wrong.length < 1) { App.toast("Ajoutez au moins une mauvaise réponse."); return; }
 
-    Store.state.questions.push(Store.newQuestion(cat, question, a, wrong));
+    var q;
+    if (curType === "qcm") {
+      var a = $("qfA").value.trim(), b = $("qfB").value.trim(), c = $("qfC").value.trim(), d = $("qfD").value.trim();
+      if (!a) { App.toast("La bonne réponse (A) est obligatoire."); return; }
+      var wrong = [b, c, d].filter(function (x) { return x; });
+      if (wrong.length < 1) { App.toast("Ajoutez au moins une mauvaise réponse."); return; }
+      q = Store.newQuestion(cat, question, a, { type: "qcm", wrong: wrong });
+    } else if (curType === "truefalse") {
+      q = Store.newQuestion(cat, question, curTf, { type: "truefalse" });
+    } else {
+      var t = $("qfText").value.trim();
+      if (!t) { App.toast("Indiquez la bonne réponse."); return; }
+      var accept = $("qfAccept").value.split("|").map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+      q = Store.newQuestion(cat, question, t, { type: "text", accept: accept });
+    }
+
+    Store.state.questions.push(q);
     Store.save();
-    ["qfQuestion", "qfA", "qfB", "qfC", "qfD"].forEach(function (id) { $(id).value = ""; });
+    ["qfQuestion", "qfA", "qfB", "qfC", "qfD", "qfText", "qfAccept"].forEach(function (id) {
+      var el = $(id); if (el) el.value = "";
+    });
     renderQuestions();
     App.toast("Question ajoutée ✅");
   }
@@ -177,6 +211,12 @@
     $("addPlayer").addEventListener("click", addPlayer);
     $("newPlayerName").addEventListener("keydown", function (e) { if (e.key === "Enter") addPlayer(); });
     $("addQuestion").addEventListener("click", addQuestion);
+    $("qfType").addEventListener("click", function (e) {
+      var b = e.target.closest(".seg-btn"); if (b) setType(b.dataset.type);
+    });
+    $("qfTfValue").addEventListener("click", function (e) {
+      var b = e.target.closest(".seg-btn"); if (b) setTf(b.dataset.val);
+    });
     $("saveConfig").addEventListener("click", saveConfig);
     $("seedDemo").addEventListener("click", seedDemo);
     $("resetToday").addEventListener("click", resetToday);

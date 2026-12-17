@@ -275,6 +275,48 @@ html, body {
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* ---------- Sélecteur segmenté (type de question / vrai-faux) ---------- */
+.seg { display: flex; gap: 6px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 5px; }
+.seg-btn {
+  flex: 1; border: none; background: transparent; color: var(--muted);
+  padding: 11px 10px; border-radius: 9px; font-size: .98rem; font-weight: 700; cursor: pointer; transition: .15s;
+}
+.seg-btn:hover { color: var(--text); }
+.seg-btn.is-active { background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff; box-shadow: 0 4px 12px rgba(99,102,241,.4); }
+.qf-sec { margin-top: 2px; }
+
+/* ---------- Badges de type dans la liste de questions ---------- */
+.q-type {
+  display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px;
+  font-size: .68rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: #fff;
+}
+.q-type-qcm { background: #6366f1; }
+.q-type-truefalse { background: #0ea5e9; }
+.q-type-text { background: #10b981; }
+
+/* ---------- Boutons Vrai / Faux (en jeu) ---------- */
+.answers.type-truefalse { grid-template-columns: 1fr 1fr; }
+.answer.tf { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 1.4rem; min-height: 96px; font-weight: 800; }
+.answer.tf .tf-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: 50%; font-size: 1.2rem;
+}
+.answer.tf-true .tf-icon { background: rgba(34,197,94,.22); color: var(--good); }
+.answer.tf-false .tf-icon { background: rgba(239,68,68,.22); color: var(--bad); }
+
+/* ---------- Réponse à taper (en jeu) ---------- */
+.answers.type-text { grid-template-columns: 1fr; }
+.text-answer { display: flex; gap: 12px; flex-wrap: wrap; width: 100%; }
+.text-answer input {
+  flex: 1; min-width: 200px; background: var(--card-2); border: 2px solid var(--line); color: var(--text);
+  padding: 20px 18px; border-radius: 14px; font-size: 1.3rem; font-weight: 600;
+}
+.text-answer input:focus { outline: none; border-color: var(--primary-2); }
+.text-answer input.is-correct { border-color: var(--good); background: rgba(34,197,94,.14); }
+.text-answer input.is-wrong { border-color: var(--bad); background: rgba(239,68,68,.14); }
+.text-solution { width: 100%; margin: 14px 0 0; font-size: 1.15rem; font-weight: 600; }
+.text-solution b { color: var(--good); }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 560px) {
   .answers { grid-template-columns: 1fr; }

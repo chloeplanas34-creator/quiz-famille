@@ -140,6 +140,15 @@
         <p class="panel-sub">Chaque jour, 3 questions sont tirées automatiquement. Ajoutez-en autant que vous voulez.</p>
 
         <div class="qform">
+          <div class="field">
+            <span>Type de question</span>
+            <div class="seg" id="qfType" role="tablist">
+              <button type="button" class="seg-btn is-active" data-type="qcm">QCM</button>
+              <button type="button" class="seg-btn" data-type="truefalse">Vrai / Faux</button>
+              <button type="button" class="seg-btn" data-type="text">Réponse à taper</button>
+            </div>
+          </div>
+
           <label class="field">
             <span>Catégorie</span>
             <input type="text" id="qfCategory" placeholder="Histoire, Sport, Sciences…" />
@@ -148,15 +157,39 @@
             <span>Question</span>
             <input type="text" id="qfQuestion" placeholder="Quelle est la capitale de l'Australie ?" />
           </label>
-          <div class="field-row choices-row">
-            <label class="field"><span>Réponse ✅ (A)</span><input type="text" id="qfA" placeholder="Bonne réponse" /></label>
-            <label class="field"><span>Choix B</span><input type="text" id="qfB" /></label>
+
+          <!-- QCM -->
+          <div class="qf-sec" id="qfSecQcm">
+            <div class="field-row choices-row">
+              <label class="field"><span>Réponse ✅ (A)</span><input type="text" id="qfA" placeholder="Bonne réponse" /></label>
+              <label class="field"><span>Choix B</span><input type="text" id="qfB" /></label>
+            </div>
+            <div class="field-row choices-row">
+              <label class="field"><span>Choix C</span><input type="text" id="qfC" /></label>
+              <label class="field"><span>Choix D</span><input type="text" id="qfD" /></label>
+            </div>
+            <p class="hint">La case <b>Réponse ✅ (A)</b> est la bonne réponse. L'ordre est mélangé pendant le jeu.</p>
           </div>
-          <div class="field-row choices-row">
-            <label class="field"><span>Choix C</span><input type="text" id="qfC" /></label>
-            <label class="field"><span>Choix D</span><input type="text" id="qfD" /></label>
+
+          <!-- Vrai / Faux -->
+          <div class="qf-sec" id="qfSecTf" hidden>
+            <div class="field">
+              <span>Bonne réponse</span>
+              <div class="seg" id="qfTfValue">
+                <button type="button" class="seg-btn is-active" data-val="Vrai">✓ Vrai</button>
+                <button type="button" class="seg-btn" data-val="Faux">✕ Faux</button>
+              </div>
+            </div>
+            <p class="hint">Écrivez une affirmation ci-dessus, puis indiquez si elle est vraie ou fausse.</p>
           </div>
-          <p class="hint">La case <b>Réponse ✅ (A)</b> est la bonne réponse. L'ordre est mélangé pendant le jeu.</p>
+
+          <!-- Réponse à taper -->
+          <div class="qf-sec" id="qfSecText" hidden>
+            <label class="field"><span>Bonne réponse ✅</span><input type="text" id="qfText" placeholder="Ex. Rome" /></label>
+            <label class="field"><span>Autres réponses acceptées (séparées par «&nbsp;|&nbsp;»)</span><input type="text" id="qfAccept" placeholder="Ex. Roma | la ville éternelle" /></label>
+            <p class="hint">Les accents et les majuscules sont ignorés. Les articles (le, la, les…) sont tolérés.</p>
+          </div>
+
           <button class="btn btn-primary" id="addQuestion">Ajouter la question</button>
         </div>
 

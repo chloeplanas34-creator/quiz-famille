@@ -1,6 +1,7 @@
 /* ============================================================
    storage.js — état de l'application (localStorage)
    Tout est stocké dans le navigateur de l'appareil.
+   Types de question : "qcm" | "truefalse" | "text"
    ============================================================ */
 (function (global) {
   "use strict";
@@ -23,34 +24,53 @@
   ];
 
   // ---- Questions d'exemple (modifiables dans Construction) -----------------
+  // q(categorie, question, bonneReponse, opts)
+  //   opts.type   : "qcm" (défaut) | "truefalse" | "text"
+  //   opts.wrong  : mauvaises réponses (QCM)
+  //   opts.accept : autres réponses acceptées (texte)
   var DEMO_QUESTIONS = [
-    q("Géographie", "Quelle est la capitale de l'Australie ?", "Canberra", ["Sydney", "Melbourne", "Perth"]),
-    q("Histoire", "En quelle année a eu lieu la Révolution française ?", "1789", ["1715", "1804", "1848"]),
-    q("Sciences", "Quel est l'organe qui produit l'insuline ?", "Le pancréas", ["Le foie", "Les reins", "La rate"]),
-    q("Culture", "Qui a peint la Joconde ?", "Léonard de Vinci", ["Michel-Ange", "Raphaël", "Botticelli"]),
-    q("Sport", "Combien de joueurs composent une équipe de football sur le terrain ?", "11", ["9", "10", "12"]),
-    q("Géographie", "Quel est le plus long fleuve du monde ?", "Le Nil", ["L'Amazone", "Le Mississippi", "Le Yangtsé"]),
-    q("Sciences", "Quelle planète est la plus proche du Soleil ?", "Mercure", ["Vénus", "Mars", "La Terre"]),
-    q("Culture", "Quel écrivain a créé le personnage de Sherlock Holmes ?", "Arthur Conan Doyle", ["Agatha Christie", "Edgar Poe", "Maurice Leblanc"]),
-    q("Histoire", "Quel empereur a fait construire le Colisée de Rome ?", "Vespasien", ["Néron", "Auguste", "César"]),
-    q("Divers", "Combien de côtés a un hexagone ?", "6", ["5", "7", "8"]),
-    q("Sciences", "Quel gaz les plantes absorbent-elles pour la photosynthèse ?", "Le dioxyde de carbone", ["L'oxygène", "L'azote", "L'hydrogène"]),
-    q("Géographie", "Dans quel pays se trouve la ville de Marrakech ?", "Le Maroc", ["L'Algérie", "La Tunisie", "L'Égypte"]),
-    q("Culture", "Combien de cordes possède un violon ?", "4", ["5", "6", "3"]),
-    q("Sport", "Tous les combien d'années ont lieu les Jeux Olympiques d'été ?", "4 ans", ["2 ans", "3 ans", "5 ans"]),
-    q("Divers", "Quelle est la monnaie du Japon ?", "Le yen", ["Le won", "Le yuan", "Le baht"])
+    q("Géographie", "Quelle est la capitale de l'Australie ?", "Canberra", { wrong: ["Sydney", "Melbourne", "Perth"] }),
+    q("Histoire", "En quelle année a eu lieu la Révolution française ?", "1789", { wrong: ["1715", "1804", "1848"] }),
+    q("Sciences", "Le Soleil est une étoile.", "Vrai", { type: "truefalse" }),
+    q("Géographie", "Quelle est la capitale de l'Italie ?", "Rome", { type: "text" }),
+    q("Sciences", "Quel organe produit l'insuline ?", "Le pancréas", { wrong: ["Le foie", "Les reins", "La rate"] }),
+    q("Nature", "Une araignée est un insecte.", "Faux", { type: "truefalse" }),
+    q("Géographie", "Quel est le plus long fleuve du monde ?", "Le Nil", { type: "text", accept: ["Nil"] }),
+    q("Culture", "Qui a peint la Joconde ?", "Léonard de Vinci", { wrong: ["Michel-Ange", "Raphaël", "Botticelli"] }),
+    q("Culture", "La Grande Muraille de Chine est visible à l'œil nu depuis la Lune.", "Faux", { type: "truefalse" }),
+    q("Maths", "Combien font 7 × 8 ?", "56", { type: "text" }),
+    q("Sport", "Combien de joueurs composent une équipe de football sur le terrain ?", "11", { wrong: ["9", "10", "12"] }),
+    q("Sciences", "L'eau bout à 100 °C au niveau de la mer.", "Vrai", { type: "truefalse" }),
+    q("Sciences", "Quelle planète est surnommée la planète rouge ?", "Mars", { type: "text" }),
+    q("Divers", "Combien de côtés a un hexagone ?", "6", { wrong: ["5", "7", "8"] }),
+    q("Corps humain", "Le corps humain adulte compte 206 os.", "Vrai", { type: "truefalse" }),
+    q("Culture", "Quel écrivain a créé Sherlock Holmes ?", "Arthur Conan Doyle", { wrong: ["Agatha Christie", "Edgar Poe", "Maurice Leblanc"] }),
+    q("Géographie", "Dans quel pays se trouve la ville de Marrakech ?", "Le Maroc", { wrong: ["L'Algérie", "La Tunisie", "L'Égypte"] }),
+    q("Divers", "Quelle est la monnaie du Japon ?", "Le yen", { type: "text", accept: ["yen"] })
   ];
 
   // ---- Helpers de création -------------------------------------------------
   function p() { return "p" + Math.random().toString(36).slice(2, 9); }
-  function q(category, question, correct, wrong) {
+
+  function q(category, question, correct, opts) {
+    opts = opts || {};
     return {
       id: "q" + Math.random().toString(36).slice(2, 9),
+      type: opts.type || "qcm",
       category: category,
       question: question,
       correct: correct,
-      wrong: wrong.slice()
+      wrong: (opts.wrong || []).slice(),
+      accept: (opts.accept || []).slice()
     };
+  }
+
+  // normalise une question (compat anciennes données sans "type")
+  function normalizeQuestion(x) {
+    if (!x.type) x.type = "qcm";
+    if (!Array.isArray(x.wrong)) x.wrong = [];
+    if (!Array.isArray(x.accept)) x.accept = [];
+    return x;
   }
 
   // ---- État par défaut complet ---------------------------------------------
@@ -71,10 +91,9 @@
       var raw = global.localStorage.getItem(KEY);
       if (!raw) { state = defaultState(); save(); return state; }
       var parsed = JSON.parse(raw);
-      // garde-fous
       parsed.config = Object.assign({}, DEFAULT_CONFIG, parsed.config || {});
       parsed.players = parsed.players || [];
-      parsed.questions = parsed.questions || [];
+      parsed.questions = (parsed.questions || []).map(normalizeQuestion);
       parsed.results = parsed.results || {};
       state = parsed;
     } catch (e) {
@@ -106,15 +125,12 @@
   }
 
   // ---- Sélection déterministe des 3 questions du jour ----------------------
-  // Même tirage pour toute la famille le même jour.
   function dailyQuestions(dateKey) {
     dateKey = dateKey || todayKey();
     var qs = state.questions.slice();
     if (qs.length === 0) return [];
-    // graine à partir de la date
     var seed = 0;
     for (var i = 0; i < dateKey.length; i++) seed = (seed * 31 + dateKey.charCodeAt(i)) >>> 0;
-    // mélange déterministe (Fisher-Yates avec PRNG mulberry32)
     var rand = mulberry32(seed);
     for (var j = qs.length - 1; j > 0; j--) {
       var k = Math.floor(rand() * (j + 1));
@@ -132,8 +148,11 @@
     };
   }
 
-  // Mélange l'ordre d'affichage des 4 réponses pour une question donnée
-  function shuffledChoices(question, dateKey) {
+  // Choix proposés pour une question (selon son type)
+  function choicesFor(question, dateKey) {
+    if (question.type === "truefalse") return ["Vrai", "Faux"];
+    if (question.type === "text") return [];
+    // QCM : mélange bonne + mauvaises réponses
     var choices = [question.correct].concat(question.wrong);
     var seed = 0, s = (dateKey || "") + question.id;
     for (var i = 0; i < s.length; i++) seed = (seed * 31 + s.charCodeAt(i)) >>> 0;
@@ -145,18 +164,51 @@
     return choices;
   }
 
+  // ---- Comparaison de texte (tolérante) ------------------------------------
+  function norm(s) {
+    return String(s).toLowerCase().trim()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")   // enlève les accents
+      .replace(/[.,;:!?'"()\[\]«»]/g, "")                   // ponctuation
+      .replace(/\s+/g, " ");                                 // espaces multiples
+  }
+  function stripArticle(s) {
+    return s.replace(/^(l |le |la |les |un |une |des |du |de |d )/, "").trim();
+  }
+  function isTextCorrect(input, question) {
+    var cand = [question.correct].concat(question.accept || []);
+    var set = {};
+    cand.forEach(function (c) {
+      var n = norm(c);
+      set[n] = 1;
+      set[stripArticle(n)] = 1;
+    });
+    var u = norm(input);
+    return !!(set[u] || set[stripArticle(u)]);
+  }
+
+  // ---- Libellé lisible d'un type -------------------------------------------
+  function typeLabel(t) {
+    return t === "truefalse" ? "Vrai / Faux" : t === "text" ? "Réponse à taper" : "QCM";
+  }
+
   // ---- API publique --------------------------------------------------------
   global.Store = {
     load: load,
     save: save,
     get state() { return state; },
     defaultState: defaultState,
-    demoQuestions: function () { return DEMO_QUESTIONS.map(function (x) { return q(x.category, x.question, x.correct, x.wrong); }); },
+    demoQuestions: function () {
+      return DEMO_QUESTIONS.map(function (x) {
+        return q(x.category, x.question, x.correct, { type: x.type, wrong: x.wrong, accept: x.accept });
+      });
+    },
     newPlayer: function (name, emoji) { return { id: p(), name: name, emoji: emoji }; },
     newQuestion: q,
     todayKey: todayKey,
     monthKey: monthKey,
     dailyQuestions: dailyQuestions,
-    shuffledChoices: shuffledChoices
+    choicesFor: choicesFor,
+    isTextCorrect: isTextCorrect,
+    typeLabel: typeLabel
   };
 })(window);
