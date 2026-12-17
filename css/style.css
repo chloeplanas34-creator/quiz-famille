@@ -50,6 +50,22 @@ html, body {
 .tagline { margin: 2px 0 0; color: var(--muted); font-size: .9rem; text-transform: capitalize; }
 
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.install-btn {
+  border: none; cursor: pointer;
+  background: linear-gradient(135deg, var(--accent), #fbbf24);
+  color: #1f1300; font-weight: 800; font-size: .95rem;
+  padding: 11px 16px; border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, .4);
+  animation: fade .3s ease;
+}
+.install-btn:hover { transform: translateY(-1px); }
+.install-btn:active { transform: scale(.97); }
+
+/* Confort en mode appli installée (encoches / barres système) */
+@media (display-mode: standalone) {
+  .topbar { padding-top: max(16px, env(safe-area-inset-top)); }
+}
 .tab {
   border: 1px solid var(--line);
   background: var(--card);

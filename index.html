@@ -8,6 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>" />
+
+  <!-- Appli installable (PWA) -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Quiz Famille" />
 </head>
 <body>
   <header class="topbar">
@@ -23,6 +31,7 @@
       <button class="tab" data-view="scores" role="tab">🏆 Scores</button>
       <button class="tab" data-view="build" role="tab">🛠️ Construction</button>
     </nav>
+    <button class="install-btn" id="installBtn" hidden>📲 Installer l'appli</button>
   </header>
 
   <main id="app">
@@ -239,5 +248,31 @@
   <script src="js/scores.js"></script>
   <script src="js/admin.js"></script>
   <script src="js/app.js"></script>
+
+  <!-- Appli : hors-ligne + installation -->
+  <script>
+    // Service worker (ignoré en local file://, actif sur le site en https)
+    if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function (e) { console.warn("SW non enregistré:", e); });
+      });
+    }
+    // Bouton « Installer »
+    (function () {
+      var deferred = null;
+      var btn = document.getElementById("installBtn");
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        deferred = e;
+        if (btn) btn.hidden = false;
+      });
+      if (btn) btn.addEventListener("click", function () {
+        if (!deferred) return;
+        deferred.prompt();
+        deferred.userChoice.finally(function () { deferred = null; btn.hidden = true; });
+      });
+      window.addEventListener("appinstalled", function () { if (btn) btn.hidden = true; });
+    })();
+  </script>
 </body>
 </html>
