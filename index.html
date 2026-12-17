@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Quiz Famille — le défi quotidien</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo">🧠</span>
+      <div>
+        <h1>Quiz Famille</h1>
+        <p class="tagline" id="todayLabel">Le défi du jour</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab is-active" data-view="play" role="tab">🎮 Jouer</button>
+      <button class="tab" data-view="scores" role="tab">🏆 Scores</button>
+      <button class="tab" data-view="build" role="tab">🛠️ Construction</button>
+    </nav>
+  </header>
+
+  <main id="app">
+    <!-- ========================= VUE JOUER ========================= -->
+    <section class="view is-active" id="view-play" role="tabpanel">
+      <!-- Étape 1 : choix du joueur -->
+      <div class="panel" id="play-pick">
+        <h2 class="panel-title">À qui le tour ?</h2>
+        <p class="panel-sub">Choisis ton profil pour relever les 3 défis du jour.</p>
+        <div class="player-grid" id="playerGrid"></div>
+        <p class="hint" id="noPlayersHint" hidden>
+          Aucun joueur pour l'instant. Va dans l'onglet <b>🛠️ Construction</b> pour ajouter ta famille.
+        </p>
+      </div>
+
+      <!-- Étape 2 : la question -->
+      <div class="panel quiz-panel" id="play-quiz" hidden>
+        <div class="quiz-head">
+          <div class="quiz-player" id="quizPlayer"></div>
+          <div class="quiz-progress">
+            <span id="qIndex">1</span><span class="dim">/3</span>
+          </div>
+        </div>
+        <div class="timer-wrap">
+          <div class="timer-bar" id="timerBar"></div>
+        </div>
+        <div class="combo" id="comboTag" hidden></div>
+        <p class="q-category" id="qCategory">Culture générale</p>
+        <h2 class="q-text" id="qText">Question…</h2>
+        <div class="answers" id="answers"></div>
+      </div>
+
+      <!-- Étape 3 : résultat de fin -->
+      <div class="panel result-panel" id="play-done" hidden>
+        <div class="result-emoji" id="resultEmoji">🎉</div>
+        <h2 class="panel-title" id="resultTitle">Bravo !</h2>
+        <p class="result-score"><span id="resultPoints">0</span> <span class="dim">pts aujourd'hui</span></p>
+        <ul class="result-breakdown" id="resultBreakdown"></ul>
+        <div class="row-buttons">
+          <button class="btn btn-primary big" id="backToPlayers">Joueur suivant →</button>
+          <button class="btn btn-ghost" id="goScores">Voir les scores 🏆</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================= VUE SCORES ========================= -->
+    <section class="view" id="view-scores" role="tabpanel">
+      <div class="gift-card" id="giftCard">
+        <div class="gift-emoji">🎁</div>
+        <div>
+          <p class="gift-label">Cadeau du mois à gagner</p>
+          <h2 class="gift-name" id="giftName">—</h2>
+          <p class="gift-sub" id="giftPeriod"></p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Classement du mois</h2>
+        <div class="leaderboard" id="leaderboard"></div>
+        <p class="hint" id="noScoresHint" hidden>Pas encore de score ce mois-ci. Lancez une partie dans l'onglet 🎮 Jouer !</p>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Activité récente</h2>
+        <div class="history" id="history"></div>
+      </div>
+    </section>
+
+    <!-- ========================= VUE CONSTRUCTION ========================= -->
+    <section class="view" id="view-build" role="tabpanel">
+      <!-- Cadeau & barème -->
+      <div class="panel">
+        <h2 class="panel-title">🎁 Cadeau & réglages</h2>
+        <label class="field">
+          <span>Cadeau du mois</span>
+          <input type="text" id="cfgGift" placeholder="Ex. Choisir le resto du dimanche" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Points par bonne réponse</span>
+            <input type="number" id="cfgBase" min="1" max="50" />
+          </label>
+          <label class="field">
+            <span>Temps par question (s)</span>
+            <input type="number" id="cfgTimer" min="5" max="120" />
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Bonus rapidité max</span>
+            <input type="number" id="cfgSpeed" min="0" max="20" />
+          </label>
+          <label class="field">
+            <span>Bonus par série (+pts)</span>
+            <input type="number" id="cfgStreak" min="0" max="20" />
+          </label>
+        </div>
+        <button class="btn btn-primary" id="saveConfig">Enregistrer les réglages</button>
+      </div>
+
+      <!-- Joueurs -->
+      <div class="panel">
+        <h2 class="panel-title">👨‍👩‍👧‍👦 Joueurs</h2>
+        <div class="chips" id="playerChips"></div>
+        <div class="add-row">
+          <input type="text" id="newPlayerName" placeholder="Prénom" maxlength="16" />
+          <select id="newPlayerEmoji" class="emoji-select"></select>
+          <button class="btn btn-primary" id="addPlayer">Ajouter</button>
+        </div>
+      </div>
+
+      <!-- Questions -->
+      <div class="panel">
+        <h2 class="panel-title">❓ Banque de questions <span class="count-badge" id="qCount">0</span></h2>
+        <p class="panel-sub">Chaque jour, 3 questions sont tirées automatiquement. Ajoutez-en autant que vous voulez.</p>
+
+        <div class="qform">
+          <label class="field">
+            <span>Catégorie</span>
+            <input type="text" id="qfCategory" placeholder="Histoire, Sport, Sciences…" />
+          </label>
+          <label class="field">
+            <span>Question</span>
+            <input type="text" id="qfQuestion" placeholder="Quelle est la capitale de l'Australie ?" />
+          </label>
+          <div class="field-row choices-row">
+            <label class="field"><span>Réponse ✅ (A)</span><input type="text" id="qfA" placeholder="Bonne réponse" /></label>
+            <label class="field"><span>Choix B</span><input type="text" id="qfB" /></label>
+          </div>
+          <div class="field-row choices-row">
+            <label class="field"><span>Choix C</span><input type="text" id="qfC" /></label>
+            <label class="field"><span>Choix D</span><input type="text" id="qfD" /></label>
+          </div>
+          <p class="hint">La case <b>Réponse ✅ (A)</b> est la bonne réponse. L'ordre est mélangé pendant le jeu.</p>
+          <button class="btn btn-primary" id="addQuestion">Ajouter la question</button>
+        </div>
+
+        <div class="q-list" id="qList"></div>
+      </div>
+
+      <!-- Zone de maintenance -->
+      <div class="panel danger-zone">
+        <h2 class="panel-title">⚙️ Maintenance</h2>
+        <div class="row-buttons">
+          <button class="btn btn-ghost" id="seedDemo">Recharger les questions d'exemple</button>
+          <button class="btn btn-ghost" id="exportData">Exporter les données (sauvegarde)</button>
+          <label class="btn btn-ghost file-btn">Importer…<input type="file" id="importData" accept="application/json" hidden /></label>
+          <button class="btn btn-danger" id="resetToday">Réinitialiser la journée</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/scores.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
