@@ -8,6 +8,7 @@
 
   var curType = "qcm";   // type de question sélectionné dans le formulaire
   var curTf = "Vrai";    // bonne réponse choisie pour une question Vrai/Faux
+  var curImage = "";     // image (URL ou data-URL) attachée à la question en cours
 
   function $(id) { return document.getElementById(id); }
 
@@ -78,7 +79,7 @@
         '<div class="q-item-main">' +
           '<span class="q-cat"><span class="q-type q-type-' + q.type + '">' + Store.typeLabel(q.type) + "</span>" +
             escapeHtml(q.category || "—") + "</span>" +
-          '<span class="q-txt">' + escapeHtml(q.question) + "</span>" +
+          '<span class="q-txt">' + (q.image ? "🖼️ " : "") + escapeHtml(q.question) + "</span>" +
           '<span class="q-ans">✅ ' + escapeHtml(q.correct) +
             (q.type === "text" && q.accept && q.accept.length ? ' <span class="dim">(ou ' + escapeHtml(q.accept.join(", ")) + ")</span>" : "") +
           "</span>" +
@@ -100,6 +101,56 @@
     $("qfSecQcm").hidden = type !== "qcm";
     $("qfSecTf").hidden = type !== "truefalse";
     $("qfSecText").hidden = type !== "text";
+    $("qfSecOrder").hidden = type !== "order";
+  }
+
+  // ---- Image de la question ------------------------------------------------
+  function setImage(dataUrl) {
+    curImage = dataUrl || "";
+    var prev = $("qfImagePreview");
+    if (curImage) { $("qfImageTag").src = curImage; prev.hidden = false; }
+    else { $("qfImageTag").removeAttribute("src"); prev.hidden = true; }
+  }
+
+  function onImageUrl() {
+    var u = $("qfImageUrl").value.trim();
+    if (u) setImage(u);
+  }
+
+  function onImageFile(ev) {
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!file) return;
+    resizeImage(file, 800, function (dataUrl, err) {
+      if (err || !dataUrl) { App.toast("Image illisible."); return; }
+      if (dataUrl.length > 1400000) { App.toast("Image trop lourde — choisissez-en une plus petite."); return; }
+      $("qfImageUrl").value = "";
+      setImage(dataUrl);
+      App.toast("Image ajoutée 🖼️");
+    });
+  }
+
+  // réduit l'image (max N px sur le plus grand côté) -> data-URL JPEG
+  function resizeImage(file, maxSize, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        var cw = Math.max(1, Math.round(img.width * scale));
+        var ch = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement("canvas");
+        canvas.width = cw; canvas.height = ch;
+        try {
+          canvas.getContext("2d").drawImage(img, 0, 0, cw, ch);
+          cb(canvas.toDataURL("image/jpeg", 0.82));
+        } catch (e) { cb(null, e); }
+      };
+      img.onerror = function (e) { cb(null, e); };
+      img.src = reader.result;
+    };
+    reader.onerror = function (e) { cb(null, e); };
+    reader.readAsDataURL(file);
   }
 
   function setTf(val) {
@@ -123,6 +174,10 @@
       q = Store.newQuestion(cat, question, a, { type: "qcm", wrong: wrong });
     } else if (curType === "truefalse") {
       q = Store.newQuestion(cat, question, curTf, { type: "truefalse" });
+    } else if (curType === "order") {
+      var ord = $("qfOrder").value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+      if (ord.length < 2) { App.toast("Donnez au moins 2 éléments à ordonner."); return; }
+      q = Store.newQuestion(cat, question, ord.join(" → "), { type: "order", order: ord });
     } else {
       var t = $("qfText").value.trim();
       if (!t) { App.toast("Indiquez la bonne réponse."); return; }
@@ -130,11 +185,15 @@
       q = Store.newQuestion(cat, question, t, { type: "text", accept: accept });
     }
 
+    if (!curImage) { var u = $("qfImageUrl").value.trim(); if (u) curImage = u; }
+    q.image = curImage;  // image facultative, quel que soit le type
+
     Store.state.questions.push(q);
     Store.save();
-    ["qfQuestion", "qfA", "qfB", "qfC", "qfD", "qfText", "qfAccept"].forEach(function (id) {
+    ["qfQuestion", "qfA", "qfB", "qfC", "qfD", "qfText", "qfAccept", "qfOrder", "qfImageUrl"].forEach(function (id) {
       var el = $(id); if (el) el.value = "";
     });
+    setImage("");
     renderQuestions();
     App.toast("Question ajoutée ✅");
   }
@@ -217,6 +276,10 @@
     $("qfTfValue").addEventListener("click", function (e) {
       var b = e.target.closest(".seg-btn"); if (b) setTf(b.dataset.val);
     });
+    $("qfImageUrl").addEventListener("change", onImageUrl);
+    $("qfImageUrl").addEventListener("blur", onImageUrl);
+    $("qfImageFile").addEventListener("change", onImageFile);
+    $("qfImageClear").addEventListener("click", function () { $("qfImageUrl").value = ""; setImage(""); });
     $("saveConfig").addEventListener("click", saveConfig);
     $("seedDemo").addEventListener("click", seedDemo);
     $("resetToday").addEventListener("click", resetToday);

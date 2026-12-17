@@ -66,6 +66,17 @@
     $("qCategory").textContent = (q.category || "Culture générale") + " · " + Store.typeLabel(q.type);
     $("qText").textContent = q.question;
 
+    // image optionnelle
+    var oldImg = $("qImage");
+    if (oldImg) oldImg.remove();
+    if (q.image) {
+      var img = document.createElement("img");
+      img.id = "qImage"; img.className = "q-image";
+      img.alt = "Illustration de la question";
+      img.src = q.image;
+      $("qText").insertAdjacentElement("afterend", img);
+    }
+
     var combo = $("comboTag");
     if (session.streak >= 1) { combo.hidden = false; combo.textContent = "🔥 Série de " + session.streak + " — bonus en jeu !"; }
     else { combo.hidden = true; }
@@ -76,6 +87,8 @@
 
     if (q.type === "text") {
       renderTextInput(box, q);
+    } else if (q.type === "order") {
+      renderOrder(box, q);
     } else {
       var choices = Store.choicesFor(q, Store.todayKey());
       choices.forEach(function (choice) {
@@ -108,6 +121,67 @@
       if (answered) return;
       submitText(input.value, q);
     });
+  }
+
+  // ---- Remettre dans l'ordre (type "order") --------------------------------
+  function renderOrder(box, q) {
+    var items = Store.orderItems(q, Store.todayKey());
+    var chosen = [];
+    box.innerHTML =
+      '<p class="order-instr">Touche les éléments dans le bon ordre.</p>' +
+      '<div class="order-slots" id="orderSlots"></div>' +
+      '<div class="order-pool" id="orderPool"></div>' +
+      '<div class="row-buttons order-actions">' +
+        '<button type="button" class="btn btn-ghost" id="orderReset">↺ Recommencer</button>' +
+        '<button type="button" class="btn btn-primary big" id="orderValidate" disabled>Valider</button>' +
+      "</div>";
+
+    function draw() {
+      var slots = $("orderSlots"); slots.innerHTML = "";
+      chosen.forEach(function (it, i) {
+        var chip = document.createElement("button");
+        chip.type = "button"; chip.className = "order-chip chosen";
+        chip.innerHTML = '<span class="ord-num">' + (i + 1) + "</span>" + escapeHtml(it);
+        chip.addEventListener("click", function () { if (!answered) { chosen.splice(i, 1); draw(); } });
+        slots.appendChild(chip);
+      });
+      var pool = $("orderPool"); pool.innerHTML = "";
+      items.forEach(function (it) {
+        if (chosen.indexOf(it) !== -1) return;
+        var chip = document.createElement("button");
+        chip.type = "button"; chip.className = "order-chip";
+        chip.textContent = it;
+        chip.addEventListener("click", function () { if (!answered) { chosen.push(it); draw(); } });
+        pool.appendChild(chip);
+      });
+      $("orderValidate").disabled = chosen.length !== items.length;
+    }
+
+    $("orderReset").addEventListener("click", function () { if (!answered) { chosen = []; draw(); } });
+    $("orderValidate").addEventListener("click", function () { if (!answered) submitOrder(chosen.slice(), q); });
+    draw();
+  }
+
+  function submitOrder(chosen, q) {
+    if (answered) return;
+    answered = true; stopTimer();
+    var elapsed = Date.now() - tStart;
+    var correct = Store.ordersEqual(chosen, q.order);
+
+    var slots = $("orderSlots");
+    if (slots) slots.querySelectorAll(".order-chip").forEach(function (chip, i) {
+      chip.classList.add(chosen[i] === q.order[i] ? "ok" : "ko");
+    });
+    var pool = $("orderPool"); if (pool) pool.innerHTML = "";
+    ["orderValidate", "orderReset"].forEach(function (id) { var b = $(id); if (b) b.disabled = true; });
+
+    var sol = document.createElement("p");
+    sol.className = "text-solution";
+    sol.innerHTML = correct ? "✅ Dans le bon ordre !" : "❌ Bon ordre : <b>" + escapeHtml(q.order.join(" → ")) + "</b>";
+    $("answers").appendChild(sol);
+
+    applyResult(q, correct, elapsed);
+    setTimeout(next, correct ? 1300 : 2100);
   }
 
   // ---- Chrono --------------------------------------------------------------
@@ -203,6 +277,13 @@
       sol.className = "text-solution";
       sol.innerHTML = "⏱️ Temps écoulé — réponse : <b>" + escapeHtml(q.correct) + "</b>";
       $("answers").appendChild(sol);
+    } else if (q.type === "order") {
+      $("answers").querySelectorAll(".order-chip").forEach(function (b) { b.disabled = true; });
+      ["orderValidate", "orderReset"].forEach(function (id) { var b = $(id); if (b) b.disabled = true; });
+      var solo = document.createElement("p");
+      solo.className = "text-solution";
+      solo.innerHTML = "⏱️ Temps écoulé — bon ordre : <b>" + escapeHtml(q.order.join(" → ")) + "</b>";
+      $("answers").appendChild(solo);
     } else {
       $("answers").querySelectorAll(".answer").forEach(function (b) {
         b.disabled = true;

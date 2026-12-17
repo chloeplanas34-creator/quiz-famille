@@ -44,6 +44,12 @@
     q("Sciences", "Quelle planète est surnommée la planète rouge ?", "Mars", { type: "text" }),
     q("Divers", "Combien de côtés a un hexagone ?", "6", { wrong: ["5", "7", "8"] }),
     q("Corps humain", "Le corps humain adulte compte 206 os.", "Vrai", { type: "truefalse" }),
+    q("Histoire", "Classe ces périodes de la plus ancienne à la plus récente.", "Préhistoire → Antiquité → Moyen Âge → Révolution française",
+      { type: "order", order: ["Préhistoire", "Antiquité", "Moyen Âge", "Révolution française"] }),
+    q("Géographie", "Classe ces pays du plus petit au plus grand (superficie).", "Belgique → France → Inde → Russie",
+      { type: "order", order: ["Belgique", "France", "Inde", "Russie"] }),
+    q("Formes", "Combien de côtés a cette figure ?", "5",
+      { type: "text", accept: ["cinq"], image: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><polygon points='60,10 112,48 92,110 28,110 8,48' fill='%236366f1' stroke='%23ffffff' stroke-width='4'/></svg>" }),
     q("Culture", "Quel écrivain a créé Sherlock Holmes ?", "Arthur Conan Doyle", { wrong: ["Agatha Christie", "Edgar Poe", "Maurice Leblanc"] }),
     q("Géographie", "Dans quel pays se trouve la ville de Marrakech ?", "Le Maroc", { wrong: ["L'Algérie", "La Tunisie", "L'Égypte"] }),
     q("Divers", "Quelle est la monnaie du Japon ?", "Le yen", { type: "text", accept: ["yen"] })
@@ -61,15 +67,19 @@
       question: question,
       correct: correct,
       wrong: (opts.wrong || []).slice(),
-      accept: (opts.accept || []).slice()
+      accept: (opts.accept || []).slice(),
+      order: (opts.order || []).slice(),   // éléments dans le BON ordre (type "order")
+      image: opts.image || ""               // URL ou data-URL d'une image (optionnel)
     };
   }
 
-  // normalise une question (compat anciennes données sans "type")
+  // normalise une question (compat anciennes données sans ces champs)
   function normalizeQuestion(x) {
     if (!x.type) x.type = "qcm";
     if (!Array.isArray(x.wrong)) x.wrong = [];
     if (!Array.isArray(x.accept)) x.accept = [];
+    if (!Array.isArray(x.order)) x.order = [];
+    if (typeof x.image !== "string") x.image = "";
     return x;
   }
 
@@ -151,7 +161,7 @@
   // Choix proposés pour une question (selon son type)
   function choicesFor(question, dateKey) {
     if (question.type === "truefalse") return ["Vrai", "Faux"];
-    if (question.type === "text") return [];
+    if (question.type === "text" || question.type === "order") return [];
     // QCM : mélange bonne + mauvaises réponses
     var choices = [question.correct].concat(question.wrong);
     var seed = 0, s = (dateKey || "") + question.id;
@@ -162,6 +172,28 @@
       var tmp = choices[j]; choices[j] = choices[k]; choices[k] = tmp;
     }
     return choices;
+  }
+
+  // Éléments mélangés pour une question "remettre dans l'ordre"
+  function orderItems(question, dateKey) {
+    var items = (question.order || []).slice();
+    var seed = 0, s = (dateKey || "") + question.id;
+    for (var i = 0; i < s.length; i++) seed = (seed * 31 + s.charCodeAt(i)) >>> 0;
+    var rand = mulberry32(seed);
+    for (var j = items.length - 1; j > 0; j--) {
+      var k = Math.floor(rand() * (j + 1));
+      var tmp = items[j]; items[j] = items[k]; items[k] = tmp;
+    }
+    // évite (si possible) de retomber pile sur le bon ordre
+    if (items.length > 1 && items.join("¦") === (question.order || []).join("¦")) {
+      items.push(items.shift());
+    }
+    return items;
+  }
+  function ordersEqual(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
   }
 
   // ---- Comparaison de texte (tolérante) ------------------------------------
@@ -188,7 +220,10 @@
 
   // ---- Libellé lisible d'un type -------------------------------------------
   function typeLabel(t) {
-    return t === "truefalse" ? "Vrai / Faux" : t === "text" ? "Réponse à taper" : "QCM";
+    return t === "truefalse" ? "Vrai / Faux"
+      : t === "text" ? "Réponse à taper"
+      : t === "order" ? "Remettre dans l'ordre"
+      : "QCM";
   }
 
   // ---- API publique --------------------------------------------------------
@@ -199,7 +234,7 @@
     defaultState: defaultState,
     demoQuestions: function () {
       return DEMO_QUESTIONS.map(function (x) {
-        return q(x.category, x.question, x.correct, { type: x.type, wrong: x.wrong, accept: x.accept });
+        return q(x.category, x.question, x.correct, { type: x.type, wrong: x.wrong, accept: x.accept, order: x.order, image: x.image });
       });
     },
     newPlayer: function (name, emoji) { return { id: p(), name: name, emoji: emoji }; },
@@ -208,6 +243,8 @@
     monthKey: monthKey,
     dailyQuestions: dailyQuestions,
     choicesFor: choicesFor,
+    orderItems: orderItems,
+    ordersEqual: ordersEqual,
     isTextCorrect: isTextCorrect,
     typeLabel: typeLabel
   };

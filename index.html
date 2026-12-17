@@ -146,6 +146,7 @@
               <button type="button" class="seg-btn is-active" data-type="qcm">QCM</button>
               <button type="button" class="seg-btn" data-type="truefalse">Vrai / Faux</button>
               <button type="button" class="seg-btn" data-type="text">Réponse à taper</button>
+              <button type="button" class="seg-btn" data-type="order">Remettre dans l'ordre</button>
             </div>
           </div>
 
@@ -157,6 +158,19 @@
             <span>Question</span>
             <input type="text" id="qfQuestion" placeholder="Quelle est la capitale de l'Australie ?" />
           </label>
+
+          <!-- Image optionnelle (tous types) -->
+          <div class="field">
+            <span>Image (facultatif)</span>
+            <div class="img-field">
+              <input type="text" id="qfImageUrl" placeholder="Coller une URL d'image…" />
+              <label class="btn btn-ghost file-btn">📁 Importer…<input type="file" id="qfImageFile" accept="image/*" hidden /></label>
+            </div>
+            <div class="img-preview" id="qfImagePreview" hidden>
+              <img id="qfImageTag" alt="Aperçu" />
+              <button type="button" class="btn btn-danger" id="qfImageClear">Retirer l'image</button>
+            </div>
+          </div>
 
           <!-- QCM -->
           <div class="qf-sec" id="qfSecQcm">
@@ -188,6 +202,15 @@
             <label class="field"><span>Bonne réponse ✅</span><input type="text" id="qfText" placeholder="Ex. Rome" /></label>
             <label class="field"><span>Autres réponses acceptées (séparées par «&nbsp;|&nbsp;»)</span><input type="text" id="qfAccept" placeholder="Ex. Roma | la ville éternelle" /></label>
             <p class="hint">Les accents et les majuscules sont ignorés. Les articles (le, la, les…) sont tolérés.</p>
+          </div>
+
+          <!-- Remettre dans l'ordre -->
+          <div class="qf-sec" id="qfSecOrder" hidden>
+            <label class="field">
+              <span>Éléments dans le BON ordre (un par ligne)</span>
+              <textarea id="qfOrder" rows="4" placeholder="Préhistoire&#10;Antiquité&#10;Moyen Âge&#10;Révolution française"></textarea>
+            </label>
+            <p class="hint">Saisissez les éléments dans l'ordre correct. En jeu, ils seront mélangés, et le joueur devra les remettre dans l'ordre. Pensez à préciser le critère dans la question (« du plus ancien au plus récent »).</p>
           </div>
 
           <button class="btn btn-primary" id="addQuestion">Ajouter la question</button>
